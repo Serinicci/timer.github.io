@@ -28,6 +28,13 @@
     padding: 1.5rem;
   }
   main { position: relative; z-index: 1; max-width: 100%; }
+  .hero-image {
+    display: block;
+    margin: 0 auto 2.5rem;
+    max-width: min(100%, 360px);
+    max-height: 40vh;
+    height: auto;
+  }
   .timer {
     display: flex;
     gap: clamp(1rem, 4vw, 3rem);
@@ -67,6 +74,7 @@
 </head>
 <body>
   <main>
+    <img class="hero-image" src="Sergey.png" alt="Our Glorious Lecturer">
     <div class="timer" role="timer" aria-live="off">
       <div class="unit"><span class="num" id="d">00</span><span class="label">days</span></div>
       <div class="unit"><span class="num" id="h">00</span><span class="label">hours</span></div>
