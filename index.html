@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #10282b;
+    --text: #eaf3ee;
+    --muted: #9db8b0;
+    --accent: #ffb703;
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    text-align: center;
+    padding: 1.5rem;
+  }
+  main { position: relative; z-index: 1; max-width: 100%; }
+  .timer {
+    display: flex;
+    gap: clamp(1rem, 4vw, 3rem);
+    justify-content: center;
+  }
+  .unit { min-width: 0; }
+  .num {
+    display: block;
+    font-size: clamp(3rem, 14vw, 9rem);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .label {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: clamp(0.8rem, 2vw, 1rem);
+    color: var(--muted);
+  }
+  #message {
+    margin: 2.5rem 0 0;
+    font-size: clamp(1.1rem, 3vw, 1.75rem);
+    color: var(--muted);
+  }
+  body.done #message { color: var(--accent); font-weight: 700; }
+  body.done .timer .num { color: var(--accent); }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div class="timer" role="timer" aria-live="off">
+      <div class="unit"><span class="num" id="d">00</span><span class="label">days</span></div>
+      <div class="unit"><span class="num" id="h">00</span><span class="label">hours</span></div>
+      <div class="unit"><span class="num" id="m">00</span><span class="label">minutes</span></div>
+      <div class="unit"><span class="num" id="s">00</span><span class="label">seconds</span></div>
+    </div>
+    <p id="message"></p>
+  </main>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+  // ---- Edit these ----
+  // Target moment. Without an offset it uses each visitor's local time.
+  // Add an offset (e.g. "+00:00" for UTC, "+01:00" for UK summer time) so it's the same instant for everyone.
+  const TARGET = new Date("2027-01-01T00:00:00+00:00");
+  const TEXT_BEFORE = "Placeholder text: something is on its way.";
+  const TEXT_AFTER = "Placeholder text: it's here!";
+  // --------------------
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, "0");
+  const msg = $("message");
+  let timerId = null;
+  let finished = false;
+
+  msg.textContent = TEXT_BEFORE;
+
+  function tick() {
+    const diff = TARGET - Date.now();
+    if (diff <= 0) return finish();
+    const t = Math.floor(diff / 1000);
+    $("d").textContent = pad(Math.floor(t / 86400));
+    $("h").textContent = pad(Math.floor(t / 3600) % 24);
+    $("m").textContent = pad(Math.floor(t / 60) % 60);
+    $("s").textContent = pad(t % 60);
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearInterval(timerId);
+    ["d", "h", "m", "s"].forEach(id => $(id).textContent = "00");
+    msg.textContent = TEXT_AFTER;
+    document.body.classList.add("done");
+    startConfetti();
+  }
+
+  // ---- Confetti (no libraries) ----
+  const canvas = $("confetti");
+  const ctx = canvas.getContext("2d");
+  const colors = ["#ffb703", "#fb8500", "#8ecae6", "#eaf3ee", "#e76f51", "#90be6d"];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let pieces = [];
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr;
+    canvas.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener("resize", resize);
+  resize();
+
+  function spawn(burst) {
+    pieces.push({
+      x: Math.random() * innerWidth,
+      y: burst ? Math.random() * innerHeight * 0.5 : -20,
+      w: 6 + Math.random() * 8,
+      h: 4 + Math.random() * 6,
+      vx: (Math.random() - 0.5) * 3,
+      vy: 2 + Math.random() * 4,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.3,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    const rate = reduceMotion ? 1 : 4;
+    for (let i = 0; i < rate; i++) spawn(false);
+    pieces = pieces.filter(p => p.y < innerHeight + 30);
+    for (const p of pieces) {
+      p.x += p.vx + Math.sin(p.y / 40);
+      p.y += p.vy;
+      p.rot += p.vr;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startConfetti() {
+    for (let i = 0; i < (reduceMotion ? 30 : 200); i++) spawn(true);
+    requestAnimationFrame(frame);
+  }
+
+  // ---- Go ----
+  tick();
+  if (!finished) timerId = setInterval(tick, 250);
+</script>
+</body>
+</html>
